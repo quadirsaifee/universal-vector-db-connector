@@ -1,12 +1,15 @@
-# Forge listing — UniversalVectorDBConnector 0.2.0 (Preview)
+# Forge listing — UniversalVectorDBConnector 0.3.0 (Preview)
 
 Copy each section into the matching step of **ODC Portal → Forge → Submit to Forge** (new version of the existing asset).
-Asset: `UniversalVectorDBConnector` (External Library), version **0.2.0**.
+Asset: `UniversalVectorDBConnector` (External Library), version **0.3.0**.
 
-**Verified 2026-10-23 (local):** all 46 tests pass: unit tests, an offline fake of the Pinecone API, live Qdrant, and
-live Pinecone (serverless, aws us-east-1, Starter plan).
-**ODC smoke test (0.2.0), passed 2026-10-23:** the demo app, running on the released 0.2.0 library, connected to Pinecone, created the collection, upserted 12 records, and Count showed 12.
-0.1.0 was verified on 2026-10-21 from the demo app against Qdrant Cloud (12 records upserted, count 12).
+**Verified 2026-11-27 (local):** 63 tests: unit tests, an offline fake of the Pinecone API, live Qdrant, live pgvector
+(PostgreSQL 17 + pgvector 0.8.7 in Docker, and a hosted Supabase project through its session pooler with SSL).
+Pinecone was verified live for 0.2.0 and its code is unchanged.
+**ODC connectivity, verified 2026-11-27:** a probe library running in ODC connected directly to a public PostgreSQL
+(TCP and login) and to Supabase's pooler ports, so pgvector needs no Private Gateway for internet-hosted databases.
+**ODC smoke test (0.3.0), passed 2026-11-27:** the demo app, running on the released 0.3.0 library, connected to a hosted Supabase PostgreSQL (pgvector) through its session pooler, created the collection, upserted 12 records, and Count showed 12.
+0.2.0 was verified on 2026-10-23 from the demo app against Pinecone, and 0.1.0 on 2026-10-21 against Qdrant Cloud.
 
 ---
 
@@ -14,15 +17,15 @@ live Pinecone (serverless, aws us-east-1, Starter plan).
 Universal Vector DB Connector
 
 ## Short description (one line)
-One set of ODC actions for vector databases: collections, upsert, filtered similarity search, fetch, count and delete. Preview: Qdrant and Pinecone today, more providers coming.
+One set of ODC actions for vector databases: collections, upsert, filtered similarity search, fetch, count and delete. Preview: Qdrant, Pinecone and pgvector today.
 
 ## Library type
 External library (C# / .NET 10)
 
-## Description (paste this into the wizard; 923 characters, limit 1000)
+## Description (paste this into the wizard; 979 characters, limit 1000)
 
 ```
-PREVIEW / WORK IN PROGRESS. Version 0.2 supports Qdrant (Cloud or self-hosted) and Pinecone (serverless). pgvector, Azure AI Search, Weaviate, Milvus, Elasticsearch, MongoDB Atlas and Redis are planned.
+PREVIEW / WORK IN PROGRESS. Version 0.3 supports Qdrant (Cloud or self-hosted), Pinecone (serverless) and pgvector (PostgreSQL: Supabase, Neon, Azure, AWS or self-hosted). Azure AI Search, Weaviate, Milvus, Elasticsearch, MongoDB Atlas and Redis are planned.
 
 One set of ODC actions for vector databases, so you can build RAG, semantic search and "more like this" features without custom integration code. Switching provider is a configuration change, not a rewrite.
 
@@ -37,20 +40,21 @@ Highlights:
 Bring your own embeddings from any model.
 ```
 
-## What's new in 0.2.0 (release notes)
+## What's new in 0.3.0 (release notes)
 
 ```
-New provider: Pinecone (serverless, REST API 2026-07). Set Provider = "pinecone" and Endpoint = "https://api.pinecone.io".
-- CreateCollection creates a serverless index (default aws / us-east-1, the free Starter region) and waits until it is ready. Pick another cloud/region with OptionsJson.
-- Portable filters are translated for Pinecone. $not over a whole filter is supported.
-- Any text can be a record ID: IDs that are not ASCII or are longer than 512 characters are mapped automatically.
-- Euclidean scores are converted to a 0-1 Similarity, like the other metrics.
-No changes to existing actions or structures; Qdrant apps keep working as before.
+New provider: pgvector (PostgreSQL with the pgvector extension), e.g. Supabase, Neon, Azure, AWS RDS or self-hosted. Set Provider = "pgvector", Endpoint = "postgresql://USER@HOST:5432/DATABASE" and put the database password in ApiKey.
+- Works from ODC with no Private Gateway for internet-hosted databases; connections are encrypted by default.
+- CreateCollection creates a table with a fast vector index (HNSW) and enables the vector extension when allowed.
+- Filters support number and date ranges (ISO dates as text), lists, $not, and Count with a filter.
+- Searches return the full TopK (up to 1000), even with a filter.
+- The connector never changes or drops tables it did not create.
+No changes to existing actions or structures; Qdrant and Pinecone apps keep working as before.
 ```
 
 ## Long description (reference only; too long for the wizard's Description field)
 
-**Preview / work in progress.** Version 0.2 supports **Qdrant** (Qdrant Cloud or self-hosted) and **Pinecone** (serverless). pgvector, Azure AI Search, Weaviate, Milvus/Zilliz, Elasticsearch, MongoDB Atlas Vector Search and Redis are planned.
+**Preview / work in progress.** Version 0.3 supports **Qdrant** (Qdrant Cloud or self-hosted), **Pinecone** (serverless) and **pgvector** (PostgreSQL with the pgvector extension: Supabase, Neon, Azure, AWS RDS or self-hosted). Azure AI Search, Weaviate, Milvus/Zilliz, Elasticsearch, MongoDB Atlas Vector Search and Redis are planned.
 
 Build RAG, semantic search and "more like this" features in ODC without writing integration code for each vector database. Every action takes a `VdbConnection` (provider, endpoint, API key), so switching provider later is a configuration change, not a rewrite.
 
@@ -66,12 +70,12 @@ Build RAG, semantic search and "more like this" features in ODC without writing 
 - **Stays inside ODC limits:** each call has a time budget (default 30 s, max 85 s) that covers its retries, and `VectorBase64` sends vectors about 5× smaller than decimal lists
 - **Any text can be a record ID:** IDs are mapped to each provider's format automatically
 - **Namespaces** keep several tenants or datasets in one collection
-- **Secrets stay secret:** API keys are never logged
+- **Secrets stay secret:** API keys and passwords are never logged
 
 **Bring your own vectors.** Use any embedding model (ODC AI model connections, OpenAI, Cohere and so on) and pass the numbers in. Pair it with the Forge *ODC Chunking Library* to split documents first.
 
-## Limitations (0.2 Preview)
-- Implemented providers: `qdrant` and `pinecone`. Other providers return `Unsupported` with the message "planned for a later version".
+## Limitations (0.3 Preview)
+- Implemented providers: `qdrant`, `pinecone` and `pgvector`. Other providers return `Unsupported` with the message "planned for a later version".
 - No hybrid (keyword + vector) search and no server-side embedding yet.
 - Qdrant collections with several named vectors use the first one.
 - Pinecone:
@@ -81,8 +85,13 @@ Build RAG, semantic search and "more like this" features in ODC without writing 
   - An empty Namespace means the default namespace.
   - `Count` with a filter returns `Unsupported`.
   - New records can take a few seconds to appear in searches.
+- pgvector:
+  - The `vector` extension must be enabled (CreateCollection tries; otherwise enable it once in your provider's dashboard).
+  - Collections are tables; names use letters, digits, `_` or `-` (up to 63 characters).
+  - Above 2,000 dimensions, search is exact (no vector index), which is fine for a few hundred thousand records.
+  - Databases that only accept allow-listed IP addresses need ODC's Private Gateway, because ODC connects from shared cloud addresses.
 - No logging to ODC Portal yet; check `VdbStatus` for errors.
-- The database must be reachable from ODC over HTTPS (for example Qdrant Cloud or Pinecone). A database running on your own PC is not reachable.
+- The database must be reachable from ODC over the internet (or through the Private Gateway). A database running on your own PC is not reachable.
 
 ## Documentation
 
@@ -103,8 +112,15 @@ Build RAG, semantic search and "more like this" features in ODC without writing 
 4. `CreateCollection` with a lowercase name such as `"docs"`, your embedding Dimension and Metric `"cosine"`. It waits until the index is ready. For another location, set OptionsJson to e.g. `{"cloud":"gcp","region":"us-central1"}`.
 5. `Upsert`, `Query`, `Fetch`, `Delete` and `Count` work as in the Qdrant quick start. No metadata indexes are needed: Pinecone indexes every field.
 
+**Quick start: pgvector on Supabase (about 10 minutes)**
+1. Create a free project at supabase.com and enable the `vector` extension (Database → Extensions).
+2. Click **Connect → Direct → Session pooler** and copy the URI. Remove the `:[YOUR-PASSWORD]` part, so it looks like `postgresql://postgres.PROJECTREF@aws-1-REGION.pooler.supabase.com:5432/postgres`. Use the exact host Supabase shows.
+3. Set the Settings: `VdbEndpoint` = that URI, `VdbApiKey` = the database password (**secret**).
+4. Build a `VdbConnection` with Provider = `"pgvector"` and call `TestConnection`. It shows the PostgreSQL and pgvector versions.
+5. `CreateCollection`, `Upsert`, `Query`, `Fetch`, `Delete` and `Count` work as in the Qdrant quick start. Other PostgreSQL hosts work the same way: `postgresql://USER@HOST:5432/DATABASE`, password in ApiKey.
+
 **Best practices**
-- Call the library only from **server actions**, and never pass the API key to the client.
+- Call the library only from **server actions**, and never pass the API key or password to the client.
 - Always check `Status.Success`; on `RateLimited`, wait `Status.RetryAfterMs` before retrying.
 - Keep each Upsert under about 5 MB (ODC payload limit). With 1536-dimension vectors that's about 150 records as decimal lists, or about 600 as `VectorBase64`.
 - Qdrant: index the metadata fields you filter on (`MetadataIndexesJson`); Qdrant Cloud may require it.
@@ -116,7 +132,7 @@ BSD-3-Clause (chosen by Abdul 2026-10-21; full text in the repository's `LICENSE
 
 ## Images
 - Icon: embedded in the library (still the placeholder; a real icon is planned).
-- Screenshot: the demo app's **Overview** screen after "Load sample data" (Connected + Records: 12).
+- Screenshots: the demo app's **Overview** screen connected to each provider (Qdrant, Pinecone, pgvector) with Records: 12.
 - More screenshots (Search, Documents) to follow with the rest of the demo app.
 
 ## Team / contact

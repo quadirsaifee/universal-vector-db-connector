@@ -6,11 +6,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>UniversalVectorDBConnector</RootNamespace>
     <AssemblyName>UniversalVectorDBConnector</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <!-- No .pdb in the upload ZIP: it is sent inline as base64, so keep it small. -->
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="OutSystems.ExternalLibraries.SDK" Version="1.7.0" />
     <!-- Logging (Microsoft.Extensions.Logging.Abstractions) left out of 0.1 to keep the upload small; planned for 0.2. -->
   </ItemGroup>

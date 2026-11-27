@@ -5,22 +5,22 @@ namespace UniversalVectorDBConnector
     [OSStructure(Description = "How to reach a vector database. Pass it to every action.")]
     public struct VdbConnection
     {
-        [OSStructureField(Description = "Provider id. Supported in 0.2: qdrant, pinecone. Planned: pgvector, azureaisearch, weaviate, milvus, mongodb, elastic, redis.", IsMandatory = true)]
+        [OSStructureField(Description = "Provider id. Supported in 0.3: qdrant, pinecone, pgvector. Planned: azureaisearch, weaviate, milvus, mongodb, elastic, redis.", IsMandatory = true)]
         public string Provider { get; set; }
 
-        [OSStructureField(Description = "Base URL of the database, e.g. https://xyz.cloud.qdrant.io:6333 for Qdrant or https://api.pinecone.io for Pinecone.", IsMandatory = true)]
+        [OSStructureField(Description = "Where the database is: https://xyz.cloud.qdrant.io:6333 for Qdrant, https://api.pinecone.io for Pinecone, postgresql://user@host:5432/database for pgvector.", IsMandatory = true)]
         public string Endpoint { get; set; }
 
-        [OSStructureField(Description = "API key. Store it in a secret Setting; it is never logged.")]
+        [OSStructureField(Description = "API key (for pgvector: the database password). Store it in a secret Setting; it is never logged.")]
         public string ApiKey { get; set; }
 
-        [OSStructureField(Description = "Optional database or schema name (provider specific).")]
+        [OSStructureField(Description = "Optional, provider specific. pgvector: the schema for collection tables (default public).")]
         public string Database { get; set; }
 
         [OSStructureField(Description = "Time budget for the whole call, including retries. Default 30, maximum 85.")]
         public int TimeoutSeconds { get; set; }
 
-        [OSStructureField(Description = "Optional provider-specific options as a JSON object, e.g. {\"allowInsecure\":true} for local http testing. Pinecone: {\"cloud\":\"aws\",\"region\":\"us-east-1\",\"deletionProtection\":false} for CreateCollection.")]
+        [OSStructureField(Description = "Optional provider-specific options as a JSON object, e.g. {\"allowInsecure\":true} for local http testing. Pinecone: {\"cloud\":\"aws\",\"region\":\"us-east-1\",\"deletionProtection\":false} for CreateCollection. pgvector: {\"sslMode\":\"verify-full\"} (default require).")]
         public string OptionsJson { get; set; }
     }
 

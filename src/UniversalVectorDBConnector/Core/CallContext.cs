@@ -44,9 +44,9 @@ namespace UniversalVectorDBConnector.Core
 
             var endpointText = (c.Endpoint ?? "").Trim().TrimEnd('/');
             if (!Uri.TryCreate(endpointText, UriKind.Absolute, out var endpoint)
-                || (endpoint.Scheme != Uri.UriSchemeHttps && endpoint.Scheme != Uri.UriSchemeHttp))
+                || (endpoint.Scheme != Uri.UriSchemeHttps && endpoint.Scheme != Uri.UriSchemeHttp && !IsPostgres(endpoint)))
             {
-                throw VdbException.Invalid("Connection.Endpoint must be an absolute http(s) URL.");
+                throw VdbException.Invalid("Connection.Endpoint must be an absolute http(s) URL, or postgresql://user@host:5432/database for pgvector.");
             }
             if (endpoint.Scheme == Uri.UriSchemeHttp && !endpoint.IsLoopback && !GetBool(options, "allowInsecure"))
             {
@@ -74,7 +74,9 @@ namespace UniversalVectorDBConnector.Core
             }
         }
 
-        private static bool GetBool(JsonObject o, string key)
+        public static bool IsPostgres(Uri endpoint) => endpoint.Scheme is "postgres" or "postgresql";
+
+        public static bool GetBool(JsonObject o, string key)
         {
             return o.TryGetPropertyValue(key, out var v) && v is JsonValue jv && jv.TryGetValue<bool>(out var b) && b;
         }

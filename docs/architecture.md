@@ -264,7 +264,7 @@ same on every provider.
 | Qdrant | REST | `_namespace` filter | Sparse vectors + fusion (Query API) | Cloud inference (verify) | Point IDs: int or UUID (§6.3) |
 | Weaviate | REST + GraphQL | Multi-tenancy | Native `hybrid` (alpha) | Vectorizer modules | Class names must start uppercase |
 | Milvus / Zilliz | REST v2 | Partition key | Hybrid search (multi-vector + rerank) | Text embedding functions (verify) | Collection must be loaded before search |
-| pgvector | Npgsql (TCP) | `_namespace` column | tsvector + vector, fused in SQL (RRF) | No | Needs `CREATE EXTENSION vector` rights; HNSW index |
+| pgvector | Npgsql (TCP) | `namespace` column | tsvector + vector, fused in SQL (RRF) | No | **Implemented in 0.3** (Npgsql 11, pgvector 0.8). Table per collection (`id`, `namespace`, `embedding`, `text`, `metadata jsonb`) with HNSW (≤2,000 dims), GIN on metadata; connector-owned tables marked by a table comment. Filters as jsonpath (`metadata @@ $1::jsonpath`); `hnsw.ef_search` = max(40, TopK) and `iterative_scan = relaxed_order` per query. Type loading off (poolers, restricted users). Direct internet connection from ODC external libraries verified 2026-11-27 |
 | MongoDB Atlas | MongoDB.Driver (TCP) | `_namespace` filter | `$rankFusion` (verify tier/version) | Auto-embedding (verify) | Search index build async; filter fields must be in index definition |
 | Azure AI Search | REST | `_namespace` filter | Native hybrid + semantic ranker | Integrated vectorization | Overlaps native ODC Data Fabric; keep for parity |
 | Elasticsearch | REST | `_namespace` filter | RRF retriever | Inference endpoints (verify) | `dense_vector` + kNN |
