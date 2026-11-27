@@ -16,6 +16,8 @@ namespace UniversalVectorDBConnector.UnitTests
             Provider = "qdrant",
             Endpoint = Url!,
             ApiKey = key ?? Environment.GetEnvironmentVariable("QDRANT_API_KEY") ?? "",
+            // e.g. {"allowInsecure":true} when Qdrant runs on this PC and the tests run in a container
+            OptionsJson = Environment.GetEnvironmentVariable("QDRANT_OPTIONS") ?? "",
         };
 
         private static void Ok(VdbStatus s) => Assert.True(s.Success, $"{s.ErrorCode}: {s.ErrorMessage}");

@@ -4,7 +4,7 @@
 [OutSystems Developer Cloud (ODC)](https://www.outsystems.com/developer-cloud/) external library.
 It also works as a plain .NET 10 library.
 
-> **Status: Preview (0.3.0, in development).** Implemented providers: **Qdrant** (Qdrant Cloud or self-hosted),
+> **Status: Preview (0.3.0).** Implemented providers: **Qdrant** (Qdrant Cloud or self-hosted),
 > **Pinecone** (serverless, REST API `2026-07`) and **pgvector** (any PostgreSQL with the pgvector extension, e.g.
 > Supabase, Neon, Azure, AWS RDS or self-hosted). Azure AI Search, Weaviate, Milvus/Zilliz, Elasticsearch,
 > MongoDB Atlas Vector Search and Redis are planned.
@@ -199,7 +199,7 @@ docs/                                  architecture and Forge listing
 ## Roadmap
 
 - 0.2 (released): Pinecone
-- 0.3: pgvector (done)
+- 0.3 (released): pgvector
 - 0.4: Azure AI Search; logging; optional LangChain-compatible payload layout
   (`page_content` + `metadata`), so ODC apps and LangChain/LangGraph agents can share collections
 - Later: Weaviate, Milvus/Zilliz, Elasticsearch, MongoDB Atlas, Redis; hybrid and text search;
