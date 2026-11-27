@@ -8,7 +8,7 @@ Asset: `UniversalVectorDBConnector` (External Library), version **0.3.0**.
 Pinecone was verified live for 0.2.0 and its code is unchanged.
 **ODC connectivity, verified 2026-11-27:** a probe library running in ODC connected directly to a public PostgreSQL
 (TCP and login) and to Supabase's pooler ports, so pgvector needs no Private Gateway for internet-hosted databases.
-**ODC smoke test (0.3.0):** _to fill in after the demo app runs TestConnection → CreateCollection → Upsert → Count against pgvector._
+**ODC smoke test (0.3.0), passed 2026-11-27:** the demo app, running on the released 0.3.0 library, connected to a hosted Supabase PostgreSQL (pgvector) through its session pooler, created the collection, upserted 12 records, and Count showed 12.
 0.2.0 was verified on 2026-10-23 from the demo app against Pinecone, and 0.1.0 on 2026-10-21 against Qdrant Cloud.
 
 ---
