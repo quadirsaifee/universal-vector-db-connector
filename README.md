@@ -143,6 +143,14 @@ dotnet build UniversalVectorDBConnector.slnx
 dotnet test UniversalVectorDBConnector.slnx
 ```
 
+If Windows **Smart App Control** blocks the test DLLs ("An Application Control policy has blocked this file"),
+run the tests in a Linux container instead. Live-test settings are passed through from your environment:
+
+```bat
+scripts\test-in-docker.cmd
+scripts\test-in-docker.cmd *PgvectorLiveTests
+```
+
 Live tests against a real Qdrant are skipped unless `QDRANT_URL` is set:
 
 ```bash

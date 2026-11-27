@@ -110,6 +110,14 @@ namespace UniversalVectorDBConnector.UnitTests
         }
 
         [Fact]
+        public void PoolerTenantError_IsExplained()
+        {
+            var e = PgvectorAdapter.MapError(new PostgresException("(ENOTFOUND) tenant/user postgres.abc not found", "FATAL", "FATAL", "XX000"));
+            Assert.Equal(ErrorCodes.InvalidInput, e.Code);
+            Assert.Contains("Session pooler", e.Message);
+        }
+
+        [Fact]
         public void VectorText_RoundTrips()
         {
             var text = PgvectorAdapter.VectorText(new[] { 1f, -0.5f, 0.125f });

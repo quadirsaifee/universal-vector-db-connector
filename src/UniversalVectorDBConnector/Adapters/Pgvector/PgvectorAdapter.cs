@@ -443,6 +443,13 @@ namespace UniversalVectorDBConnector.Adapters.Pgvector
                     {
                         message = "pgvector: the vector extension is not enabled in this database. Run CREATE EXTENSION vector, or ask your database admin.";
                     }
+                    else if (pe.MessageText.Contains("tenant/user", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Supabase's pooler (Supavisor) doesn't know this user on this host, usually a host from another region or cluster.
+                        code = ErrorCodes.InvalidInput;
+                        message = "pgvector: the connection pooler doesn't recognise this user. Copy the exact pooler host and user from your " +
+                            "provider's connection settings (e.g. Supabase: Connect > Session pooler). (" + pe.MessageText + ")";
+                    }
                     return new VdbException(code, message);
                 case OperationCanceledException:
                 case TimeoutException:
