@@ -4,9 +4,10 @@
 [OutSystems Developer Cloud (ODC)](https://www.outsystems.com/developer-cloud/) external library.
 It also works as a plain .NET 10 library.
 
-> **Status: Preview (0.2.0).** Implemented providers: **Qdrant** (Qdrant Cloud or self-hosted)
-> and **Pinecone** (serverless, REST API `2026-07`). pgvector, Azure AI Search, Weaviate, Milvus/Zilliz,
-> Elasticsearch, MongoDB Atlas Vector Search and Redis are planned.
+> **Status: Preview (0.3.0, in development).** Implemented providers: **Qdrant** (Qdrant Cloud or self-hosted),
+> **Pinecone** (serverless, REST API `2026-07`) and **pgvector** (any PostgreSQL with the pgvector extension, e.g.
+> Supabase, Neon, Azure, AWS RDS or self-hosted). Azure AI Search, Weaviate, Milvus/Zilliz, Elasticsearch,
+> MongoDB Atlas Vector Search and Redis are planned.
 
 ## Why
 
@@ -39,6 +40,7 @@ means changing configuration, not code. See [docs/architecture.md](docs/architec
 |---|---|---|---|
 | Qdrant | `qdrant` | Your cluster URL, e.g. `https://xyz.cloud.qdrant.io:6333` | Cluster API key |
 | Pinecone | `pinecone` | `https://api.pinecone.io` | Project API key |
+| pgvector | `pgvector` | `postgresql://USER@HOST:5432/DATABASE` (no password in it) | Database password |
 
 ### Pinecone notes
 
@@ -55,6 +57,34 @@ means changing configuration, not code. See [docs/architecture.md](docs/architec
   namespace returns the total across all namespaces.
 - **`Count` with a filter returns `Unsupported`**, because Pinecone serverless indexes can't count by filter.
 - **Eventual consistency:** new or deleted records can take a few seconds to show up in `Query` and `Count`.
+
+### pgvector notes
+
+- **Works from ODC with no extra setup:** external libraries can connect straight to a hosted PostgreSQL over the
+  internet (checked from a real ODC tenant in November 2026). If your database only accepts allow-listed IP
+  addresses, remember that ODC connects from shared cloud addresses: use ODC's **Private Gateway** instead.
+- **Connection:** `Endpoint` is `postgresql://USER@HOST:PORT/DATABASE`, and the password goes in `ApiKey` (a secret
+  Setting), never in the Endpoint. `Database` is the **schema** for collection tables (default `public`).
+  Connections are encrypted (`sslMode` `require` by default; use `{"sslMode":"verify-full"}` in `OptionsJson` for
+  certificate checks). Unencrypted connections are only allowed to `localhost` or with `{"allowInsecure":true}`.
+- **The pgvector extension must be enabled.** `CreateCollection` runs `CREATE EXTENSION IF NOT EXISTS vector`
+  when it can. If your user isn't allowed to, enable it once yourself (Supabase: Database → Extensions → `vector`).
+- **Each collection is a table** with an HNSW vector index, a GIN index on the metadata and an index on the
+  namespace. Names can use letters, digits, `_` or `-` (1-63 characters). The connector marks its tables with a
+  table comment and **never changes or drops a table it didn't create**.
+- **Filters** run as PostgreSQL jsonpath on the metadata (`jsonb`), so every metadata field is filterable and
+  `MetadataIndexesJson` is only checked. Range filters work on numbers **and** text, so ISO dates such as
+  `{"date":{"$gte":"2024-01-01"}}` work. A field holding a different type than the filter value doesn't match.
+- **Namespaces** work like Qdrant: an empty `Namespace` means the whole collection, and an id is unique across
+  the collection. `Count` supports filters.
+- **Scores:** cosine returns the cosine similarity, euclidean the distance, and dot the inner product.
+  `Similarity` is normalized from 0 to 1 as for the other providers.
+- **Large vectors:** pgvector's HNSW index supports up to 2,000 dimensions. Collections with more (up to 16,000,
+  e.g. 3,072 for OpenAI `text-embedding-3-large`) work, but search reads every row, which is fine for a few
+  hundred thousand records.
+- **Record ids** can be any text up to 2,000 bytes. Text and metadata can't contain NUL characters.
+- **Connection poolers** (e.g. Supabase's Supavisor on port 6543) work: the connector doesn't use prepared
+  statements or server-side type lookups.
 
 ## Use it as a .NET library
 
@@ -128,6 +158,14 @@ which the free Starter plan allows:
 PINECONE_API_KEY=your-key dotnet test UniversalVectorDBConnector.slnx
 ```
 
+pgvector live tests run against any PostgreSQL with pgvector and are skipped unless `PGVECTOR_URL` is set.
+A local container is the quickest (it has no SSL, which is allowed for `localhost`):
+
+```bash
+docker run -d --name uvdb-pgvector -p 5433:5432 -e POSTGRES_PASSWORD=local-test-pass -e POSTGRES_DB=uvdb pgvector/pgvector:pg17
+PGVECTOR_URL=postgresql://postgres@localhost:5433/uvdb PGVECTOR_PASSWORD=local-test-pass PGVECTOR_OPTIONS='{"sslMode":"disable"}' dotnet test UniversalVectorDBConnector.slnx
+```
+
 **ODC upload package** (contents of the publish folder, zipped at the root):
 
 ```bash
@@ -144,15 +182,17 @@ src/UniversalVectorDBConnector/        external library (net10.0)
   Structures/                          [OSStructure] types (VdbConnection, VdbRecord, VdbQuery, …)
   Adapters/Qdrant/                     Qdrant REST adapter + filter translator
   Adapters/Pinecone/                   Pinecone REST adapter (API 2026-07) + filter translator
+  Adapters/Pgvector/                   PostgreSQL + pgvector adapter (Npgsql) + jsonpath filter translator
   Core/                                HTTP + retries/time budget, ID mapping, vector codec
-src/UniversalVectorDBConnector.UnitTests/  xUnit v3: unit tests, fake Pinecone, live Qdrant/Pinecone tests
+src/UniversalVectorDBConnector.UnitTests/  xUnit v3: unit tests, fake Pinecone, live Qdrant/Pinecone/pgvector tests
 docs/                                  architecture and Forge listing
 ```
 
 ## Roadmap
 
 - 0.2 (released): Pinecone
-- 0.3: pgvector, Azure AI Search; logging; optional LangChain-compatible payload layout
+- 0.3: pgvector (done)
+- 0.4: Azure AI Search; logging; optional LangChain-compatible payload layout
   (`page_content` + `metadata`), so ODC apps and LangChain/LangGraph agents can share collections
 - Later: Weaviate, Milvus/Zilliz, Elasticsearch, MongoDB Atlas, Redis; hybrid and text search;
   async .NET API + NuGet package
